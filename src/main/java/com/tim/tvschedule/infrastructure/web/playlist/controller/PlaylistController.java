@@ -29,7 +29,6 @@ public class PlaylistController {
         this.playlistMapper = playlistMapper;
     }
 
-    // TODO: Decouple internal user IDs from OAuth2 provider identifiers.
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public PlaylistResponse createPlaylist(
@@ -57,7 +56,7 @@ public class PlaylistController {
         );
     }
 
-
+    // TODO: Decouple internal user IDs from OAuth2 provider identifiers.
     // helper functions
     private String userIdFromAuthToken(OAuth2AuthenticationToken authentication) {
         return authentication.getAuthorizedClientRegistrationId()
