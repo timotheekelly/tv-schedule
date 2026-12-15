@@ -1,6 +1,5 @@
 package com.tim.tvschedule.domain.enrichment.model;
 
-import com.tim.tvschedule.domain.model.BelongsToCollection;
 
 import java.util.List;
 
@@ -20,7 +19,6 @@ public record RawMovieData(
         Integer releaseYear,
         Integer runtimeMinutes,
         Double tmdbRatingAverage,
-        Integer tmdbRatingVoteCount,
-        BelongsToCollection belongsToCollection
+        Integer tmdbRatingVoteCount
 ) {
 }

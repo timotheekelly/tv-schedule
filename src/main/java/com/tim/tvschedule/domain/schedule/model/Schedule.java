@@ -11,10 +11,10 @@ import java.util.List;
 public record Schedule(
 
         ObjectId id,
-        LocalDate weekStartTime,
+        LocalDate weekStart,
         String prompt,
         String description,
-        List<ScheduleDay> scheduleDays,
+        List<ScheduleEntry> entries,
         Instant createdAt,
         Instant updatedAt
 ) { }

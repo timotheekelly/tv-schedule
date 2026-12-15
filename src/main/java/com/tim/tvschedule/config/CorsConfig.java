@@ -9,13 +9,15 @@ public class CorsConfig implements WebMvcConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/api/**")
+        registry.addMapping("/**")
                 .allowedOrigins(
                         "http://localhost:5173",
                         "https://tv-schedule-ui.vercel.app",
-                        "https://telewave.eu/",
-                        "https://www.telewave.eu/"
+                        "https://telewave.eu",
+                        "https://www.telewave.eu"
                 )
-                .allowedMethods("*");
+                .allowedMethods("*")
+                .allowedHeaders("*")
+                .allowCredentials(true);
     }
 }

@@ -2,7 +2,6 @@ package com.tim.tvschedule.application.ingestion.mapper;
 
 import com.tim.tvschedule.domain.enrichment.model.RawMovieData;
 import com.tim.tvschedule.domain.enrichment.model.RawTvShowData;
-import com.tim.tvschedule.domain.model.BelongsToCollection;
 import com.tim.tvschedule.infrastructure.tmdb.model.details.movie.TmdbMovieDetailsApiResult;
 import com.tim.tvschedule.infrastructure.tmdb.model.details.tv.TmdbTvShowDetailsApiResult;
 import org.springframework.stereotype.Component;
@@ -29,8 +28,7 @@ public class TmdbRawProgramMapper {
                 extractYear(tmdbMovie.releaseDate()),
                 tmdbMovie.runtime(),
                 tmdbMovie.voteAverage(),
-                tmdbMovie.voteCount(),
-                toBelongsToCollection(tmdbMovie.belongsToCollection())
+                tmdbMovie.voteCount()
         );
     }
 
@@ -56,21 +54,6 @@ public class TmdbRawProgramMapper {
                 toNetworkNames(tmdbTvShow.networks()),
                 tmdbTvShow.voteAverage(),
                 tmdbTvShow.voteCount()
-        );
-    }
-
-    private BelongsToCollection toBelongsToCollection(
-            TmdbMovieDetailsApiResult.BelongsToCollection belongsToCollection
-    ) {
-        if (belongsToCollection == null) {
-            return null;
-        }
-
-        return new BelongsToCollection(
-                belongsToCollection.id(),
-                belongsToCollection.name(),
-                belongsToCollection.posterPath(),
-                belongsToCollection.backdropPath()
         );
     }
 

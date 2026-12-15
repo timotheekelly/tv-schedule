@@ -9,6 +9,7 @@ public class TmdbImageUrlBuilder {
 
     private static final String POSTER_SIZE = "w500";
     private static final String BACKDROP_SIZE = "w1280";
+    private static final String PROVIDER_SIZE = "w92";
 
     public String buildPosterUrl(String posterPath) {
         return buildImageUrl(POSTER_SIZE, posterPath);
@@ -16,6 +17,10 @@ public class TmdbImageUrlBuilder {
 
     public String buildBackdropUrl(String backdropPath) {
         return buildImageUrl(BACKDROP_SIZE, backdropPath);
+    }
+
+    public String buildProviderUrl(String providerPath) {
+        return buildImageUrl(PROVIDER_SIZE, providerPath);
     }
 
     private String buildImageUrl(

@@ -69,10 +69,16 @@ public class TmdbClient {
                 .stream()
                 .map(result -> new TmdbMovieSearchResult(
                         result.id(),
+                        com.tim.tvschedule.domain.program.model.MediaType.MOVIE.toString(),
                         result.title(),
-                        result.overview(),
                         result.releaseDate(),
-                        result.posterPath()
+                        result.overview(),
+                        null,
+                        null,
+                        result.overview(),
+                        null,
+                        result.posterPath(),
+                        result.backdropPath()
                 ))
                 .toList();
     }
@@ -107,10 +113,16 @@ public class TmdbClient {
                 .stream()
                 .map(result -> new TmdbMovieSearchResult(
                         result.id(),
+                        com.tim.tvschedule.domain.program.model.MediaType.MOVIE.toString(),
                         result.title(),
-                        result.overview(),
                         result.releaseDate(),
-                        result.posterPath()
+                        result.overview(),
+                        null,
+                        null,
+                        result.overview(),
+                        null,
+                        result.posterPath(),
+                        null
                 ))
                 .toList();
     }
@@ -131,13 +143,22 @@ public class TmdbClient {
     public ProgramWatchProviders getMovieWatchProviders(Long tmdbId) {
         LOGGER.info("Fetching TMDB movie watch providers for movie '{}'", tmdbId);
 
-        return restClient.get()
+        ProgramWatchProviders response = restClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/movie/{movie_id}/watch/providers")
                         .build(tmdbId)
                 )
                 .retrieve()
                 .body(ProgramWatchProviders.class);
+
+        LOGGER.info("GB watch providers for movie '{}': {}",
+                tmdbId,
+                response != null && response.results() != null
+                        ? response.results().get("GB")
+                        : null
+        );
+
+        return response;
     }
 
     public List<TmdbTvShowSearchResult> searchTvShows(String query) {

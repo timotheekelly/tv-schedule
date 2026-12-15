@@ -1,15 +1,15 @@
 package com.tim.tvschedule.infrastructure.repository.mongodb;
 
-import com.tim.tvschedule.domain.model.Movie;
-import com.tim.tvschedule.domain.model.ProgramContent;
-import com.tim.tvschedule.domain.model.ProgramContentType;
-import com.tim.tvschedule.domain.model.TvShow;
-import com.tim.tvschedule.domain.repository.ProgramRepository;
+import com.tim.tvschedule.domain.program.model.MediaType;
+import com.tim.tvschedule.domain.program.model.Program;
+import com.tim.tvschedule.domain.program.repository.ProgramRepository;
 import org.bson.Document;
+import org.springframework.data.mongodb.core.BulkOperations;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -27,7 +27,7 @@ public class MongoProgramRepository implements ProgramRepository {
     }
 
     @Override
-    public List<ProgramContent> findByTitle(String title) {
+    public List<Program> findByTitle(String title) {
 
         Document searchStage = new Document("$search",
                 new Document("index", "title_search")
@@ -50,8 +50,41 @@ public class MongoProgramRepository implements ProgramRepository {
                 .toList();
     }
 
+    public List<Program> findByTitle(MediaType mediaType, String title) {
+
+        Document searchStage = new Document("$search",
+                new Document("index", "title_search")
+                        .append("compound", new Document()
+                                .append("must", List.of(
+                                        new Document("text",
+                                                new Document("query", title)
+                                                        .append("path", "title"))
+                                ))
+                                .append("filter", List.of(
+                                        new Document("equals",
+                                                new Document("path", "mediaType")
+                                                        .append("value", mediaType.name()))
+                                ))
+                        )
+        );
+
+        Aggregation aggregation = Aggregation.newAggregation(
+                _ -> searchStage,
+                Aggregation.limit(20)
+        );
+
+        return mongoTemplate.aggregate(
+                        aggregation,
+                        COLLECTION_NAME,
+                        Document.class)
+                .getMappedResults()
+                .stream()
+                .map(this::toProgramContent)
+                .toList();
+    }
+
     @Override
-    public List<ProgramContent> findAll() {
+    public List<Program> findAll() {
         return mongoTemplate.find(new Query(), Document.class, COLLECTION_NAME)
                 .stream()
                 .map(this::toProgramContent)
@@ -59,12 +92,12 @@ public class MongoProgramRepository implements ProgramRepository {
     }
 
     @Override
-    public List<ProgramContent> findByType(ProgramContentType type) {
-        if (type == null) {
+    public List<Program> findByType(MediaType mediaType) {
+        if (mediaType == null) {
             return findAll();
         }
 
-        Query query = Query.query(Criteria.where("type").is(type));
+        Query query = Query.query(Criteria.where("mediaType").is(mediaType));
 
         return mongoTemplate.find(query, Document.class, COLLECTION_NAME)
                 .stream()
@@ -73,7 +106,7 @@ public class MongoProgramRepository implements ProgramRepository {
     }
 
     @Override
-    public Optional<ProgramContent> findById(String id) {
+    public Optional<Program> findById(String id) {
         Query query = Query.query(Criteria.where("_id").is(id));
 
         Document document = mongoTemplate.findOne(
@@ -90,17 +123,84 @@ public class MongoProgramRepository implements ProgramRepository {
     }
 
     @Override
-    public ProgramContent save(ProgramContent program) {
+    public Program save(Program program) {
         mongoTemplate.save(program, COLLECTION_NAME);
         return program;
     }
 
     @Override
-    public void saveAll(List<ProgramContent> programs) {
-        for (ProgramContent program : programs) {
+    public void saveAll(List<Program> programs) {
+        for (Program program : programs) {
             save(program);
         }
     }
+
+    @Override
+    public void upsertAll(List<Program> programs) {
+        if (programs.isEmpty()) {
+            return;
+        }
+
+        BulkOperations bulkOps = mongoTemplate.bulkOps(
+                BulkOperations.BulkMode.UNORDERED,
+                Program.class,
+                COLLECTION_NAME
+        );
+
+        for (Program program : programs) {
+            Query query = Query.query(
+                    Criteria.where("tmdbId").is(program.tmdbId())
+                            .and("mediaType").is(program.mediaType())
+            );
+
+            Update update = new Update()
+                    .setOnInsert("tmdbId", program.tmdbId())
+                    .setOnInsert("mediaType", program.mediaType())
+                    .set("title", program.title())
+                    .set("releaseYear", program.releaseYear())
+                    .set("overview", program.overview())
+                    .set("posterUrl", program.posterUrl())
+                    .set("backdropUrl", program.backdropUrl());
+
+            if (program.streamingOptions() != null) {
+                update.set("streamingOptions", program.streamingOptions());
+            }
+
+            if (program.genres() != null) {
+                update.set("genres", program.genres());
+            }
+
+            if (program.tagline() != null) {
+                update.set("tagline", program.tagline());
+            }
+
+            if (program.runtimeMinutes() != null) {
+                update.set("runtimeMinutes", program.runtimeMinutes());
+            }
+
+            bulkOps.upsert(query, update);
+        }
+
+        bulkOps.execute();
+    }
+
+    @Override
+    public List<Program> findByMediaTypeAndTmdbIdIn(
+            MediaType mediaType,
+            List<Long> tmdbIds
+    ) {
+        if (tmdbIds.isEmpty()) {
+            return List.of();
+        }
+
+        Query query = Query.query(
+                Criteria.where("mediaType").is(mediaType)
+                        .and("tmdbId").in(tmdbIds)
+        );
+
+        return mongoTemplate.find(query, Program.class, COLLECTION_NAME);
+    }
+
 
     @Override
     public void deleteById(String id) {
@@ -114,7 +214,7 @@ public class MongoProgramRepository implements ProgramRepository {
     }
 
     @Override
-    public Optional<ProgramContent> findByTmdbId(Long tmdbId) {
+    public Optional<Program> findByTmdbId(Long tmdbId) {
         Query query = Query.query(Criteria.where("tmdbId").is(tmdbId));
 
         Document document = mongoTemplate.findOne(
@@ -130,20 +230,8 @@ public class MongoProgramRepository implements ProgramRepository {
         return Optional.of(toProgramContent(document));
     }
 
-    private ProgramContent toProgramContent(Document document) {
-        String rawType = document.getString("type");
-
-        if (rawType == null || rawType.isBlank()) {
-            throw new IllegalStateException(
-                    "Program content document is missing type: " + document.toJson()
-            );
-        }
-
-        ProgramContentType type = ProgramContentType.valueOf(rawType);
-
-        return switch (type) {
-            case MOVIE -> mongoTemplate.getConverter().read(Movie.class, document);
-            case TV_SHOW -> mongoTemplate.getConverter().read(TvShow.class, document);
-        };
+    private Program toProgramContent(Document document) {
+        return mongoTemplate.getConverter()
+                .read(Program.class, document);
     }
 }

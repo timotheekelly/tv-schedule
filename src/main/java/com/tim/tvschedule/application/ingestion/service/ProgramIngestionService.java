@@ -1,29 +1,24 @@
 package com.tim.tvschedule.application.ingestion.service;
 
 import com.tim.tvschedule.application.ingestion.mapper.TmdbRawProgramMapper;
-import com.tim.tvschedule.application.web.dto.ProgramContentResponse;
-import com.tim.tvschedule.application.web.mapper.ProgramContentResponseMapper;
+import com.tim.tvschedule.infrastructure.web.dto.ProgramContentResponse;
+import com.tim.tvschedule.infrastructure.web.mapper.ProgramContentResponseMapper;
 import com.tim.tvschedule.domain.enrichment.model.RawMovieData;
 import com.tim.tvschedule.domain.enrichment.model.RawTvShowData;
-import com.tim.tvschedule.domain.model.Images;
-import com.tim.tvschedule.domain.model.Movie;
-import com.tim.tvschedule.domain.model.ProgramContent;
-import com.tim.tvschedule.domain.model.Ratings;
-import com.tim.tvschedule.domain.model.RottenTomatoesRating;
-import com.tim.tvschedule.domain.model.StreamingAvailability;
-import com.tim.tvschedule.domain.model.StreamingProvider;
-import com.tim.tvschedule.domain.model.TmdbRating;
-import com.tim.tvschedule.domain.model.TvShow;
-import com.tim.tvschedule.domain.repository.ProgramRepository;
+import com.tim.tvschedule.domain.program.model.MediaType;
+import com.tim.tvschedule.domain.program.model.Program;
+import com.tim.tvschedule.domain.program.model.StreamingAvailability;
+import com.tim.tvschedule.domain.program.model.StreamingProvider;
+import com.tim.tvschedule.domain.program.repository.ProgramRepository;
 import com.tim.tvschedule.infrastructure.tmdb.client.TmdbClient;
 import com.tim.tvschedule.infrastructure.tmdb.model.details.movie.TmdbMovieDetailsApiResult;
 import com.tim.tvschedule.infrastructure.tmdb.model.details.tv.TmdbTvShowDetailsApiResult;
 import com.tim.tvschedule.infrastructure.tmdb.model.providers.ProgramWatchProviders;
+import org.bson.types.ObjectId;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 
 @Service
 public class ProgramIngestionService {
@@ -50,10 +45,10 @@ public class ProgramIngestionService {
         TmdbMovieDetailsApiResult tmdbMovie = tmdbClient.getMovieDetails(tmdbId);
         RawMovieData rawMovie = tmdbRawProgramMapper.toRawMovieData(tmdbMovie);
 
-        ProgramContent existing = findExistingByTmdbId(rawMovie.tmdbId());
+        Program existing = findExistingByTmdbId(rawMovie.tmdbId());
         StreamingAvailability streamingAvailability = findStreamingAvailabilityForMovie(tmdbId);
 
-        Movie movie = buildMovie(rawMovie, streamingAvailability, existing);
+        Program movie = buildMovie(rawMovie, streamingAvailability, existing);
 
         return programContentResponseMapper.toProgramContentResponse(
                 programRepository.save(movie)
@@ -64,14 +59,18 @@ public class ProgramIngestionService {
         TmdbTvShowDetailsApiResult tmdbTvShow = tmdbClient.getTvShowDetails(tmdbId);
         RawTvShowData rawTvShow = tmdbRawProgramMapper.toRawTvShowData(tmdbTvShow);
 
-        ProgramContent existing = findExistingByTmdbId(rawTvShow.tmdbId());
+        Program existing = findExistingByTmdbId(rawTvShow.tmdbId());
         StreamingAvailability streamingAvailability = findStreamingAvailabilityForTvShow(tmdbId);
 
-        TvShow tvShow = buildTvShow(rawTvShow, streamingAvailability, existing);
+        Program tvShow = buildTvShow(rawTvShow, streamingAvailability, existing);
 
         return programContentResponseMapper.toProgramContentResponse(
                 programRepository.save(tvShow)
         );
+    }
+
+    public Program findExistingByTmdbId(long tmdbId) {
+        return null;
     }
 
     public void clearAllPrograms() {
@@ -112,89 +111,54 @@ public class ProgramIngestionService {
         return new StreamingProvider(provider.providerId(), provider.providerName(), provider.logoPath());
     }
 
-    private ProgramContent findExistingByTmdbId(Long tmdbId) {
-        if (tmdbId == null) {
-            return null;
-        }
+//    private Program findExistingByTmdbId(Long tmdbId) {
+//        if (tmdbId == null) {
+//            return null;
+//        }
+//
+//        return programRepository.findAll().stream()
+//                .filter(program -> tmdbId.equals(program.tmdbId()))
+//                .findFirst()
+//                .orElse(null);
+//    }
 
-        return programRepository.findAll().stream()
-                .filter(program -> tmdbId.equals(program.getTmdbId()))
-                .findFirst()
-                .orElse(null);
-    }
+    private Program buildMovie(RawMovieData rawMovie, StreamingAvailability streamingAvailability, Program existing) {
+        ObjectId id = existing != null ? existing.id() : new ObjectId();
 
-    private Movie buildMovie(RawMovieData rawMovie, StreamingAvailability streamingAvailability, ProgramContent existing) {
-        String id = existing != null ? existing.getId() : "movie-" + UUID.randomUUID();
-        Instant createdAt = existing != null ? existing.getCreatedAt() : Instant.now();
-
-        return new Movie(
+        return new Program(
                 id,
                 rawMovie.tmdbId(),
-                rawMovie.imdbId(),
+                MediaType.MOVIE,
                 rawMovie.title(),
-                rawMovie.originalTitle(),
-                rawMovie.overview(),
-                rawMovie.status(),
-                rawMovie.originalLanguage(),
-                rawMovie.genres(),
-                new Images(rawMovie.posterPath(), rawMovie.backdropPath()),
-                new Ratings(
-                        new TmdbRating(rawMovie.tmdbRatingAverage(), rawMovie.tmdbRatingVoteCount()),
-                        rottenTomatoesOf(existing)
-                ),
-                streamingAvailability,
-                Instant.now(),
-                createdAt,
-                rawMovie.tagline(),
-                rawMovie.releaseDate(),
                 rawMovie.releaseYear(),
-                rawMovie.runtimeMinutes(),
-                rawMovie.belongsToCollection()
-        );
+                rawMovie.genres(),
+                rawMovie.tagline(),
+                rawMovie.overview(),
+                null,
+                rawMovie.posterPath(),
+                rawMovie.backdropPath(),
+                rawMovie.runtimeMinutes()
+                );
     }
 
-    private TvShow buildTvShow(RawTvShowData rawTvShow, StreamingAvailability streamingAvailability, ProgramContent existing) {
-        String id = existing != null ? existing.getId() : "tvshow-" + UUID.randomUUID();
-        Instant createdAt = existing != null ? existing.getCreatedAt() : Instant.now();
+    private Program buildTvShow(RawTvShowData rawTvShow, StreamingAvailability streamingAvailability, Program existing) {
+        ObjectId id = existing != null ? existing.id() : new ObjectId();
 
-        return new TvShow(
+        return new Program(
                 id,
                 rawTvShow.tmdbId(),
-                rawTvShow.imdbId(),
+                MediaType.TV_SHOW,
                 rawTvShow.title(),
-                rawTvShow.originalTitle(),
-                rawTvShow.overview(),
-                rawTvShow.status(),
-                rawTvShow.originalLanguage(),
-                rawTvShow.genres(),
-                new Images(rawTvShow.posterPath(), rawTvShow.backdropPath()),
-                new Ratings(
-                        new TmdbRating(rawTvShow.tmdbRatingAverage(), rawTvShow.tmdbRatingVoteCount()),
-                        rottenTomatoesOf(existing)
-                ),
-                streamingAvailability,
-                Instant.now(),
-                createdAt,
-                rawTvShow.tagline(),
-                rawTvShow.firstAirDate(),
-                rawTvShow.lastAirDate(),
                 rawTvShow.releaseYear(),
-                rawTvShow.numberOfSeasons(),
-                rawTvShow.numberOfEpisodes(),
-                rawTvShow.episodeRuntimeMinutes(),
-                rawTvShow.networks()
+                rawTvShow.genres(),
+                rawTvShow.tagline(),
+                rawTvShow.overview(),
+                null,
+                rawTvShow.posterPath(),
+                rawTvShow.backdropPath(),
+                null
         );
     }
 
-    /**
-     * Re-ingesting an existing title would otherwise wipe out a manually curated
-     * Rotten Tomatoes score, since TMDB has no such data to repopulate it with.
-     */
-    private RottenTomatoesRating rottenTomatoesOf(ProgramContent existing) {
-        if (existing == null || existing.getRatings() == null) {
-            return null;
-        }
 
-        return existing.getRatings().rottenTomatoes();
-    }
 }

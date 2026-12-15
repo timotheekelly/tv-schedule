@@ -1,11 +1,10 @@
 package com.tim.tvschedule.application.ingestion.controller;
 
-import com.tim.tvschedule.application.ingestion.dto.TmdbMovieSearchResponse;
 import com.tim.tvschedule.application.ingestion.dto.TmdbTvShowSearchResponse;
 import com.tim.tvschedule.application.ingestion.service.ProgramIngestionService;
-import com.tim.tvschedule.application.ingestion.service.TmdbMovieSearchService;
-import com.tim.tvschedule.application.ingestion.service.TmdbTvShowSearchService;
-import com.tim.tvschedule.application.web.dto.ProgramContentResponse;
+import com.tim.tvschedule.domain.tmdbSearch.TmdbMovieSearchService;
+import com.tim.tvschedule.domain.tmdbSearch.TmdbTvShowSearchService;
+import com.tim.tvschedule.infrastructure.web.dto.ProgramContentResponse;
 import com.tim.tvschedule.infrastructure.tmdb.model.details.movie.TmdbMovieDetailsApiResult;
 import com.tim.tvschedule.infrastructure.tmdb.model.details.tv.TmdbTvShowDetailsApiResult;
 import org.springframework.http.HttpStatus;
@@ -31,14 +30,14 @@ public class AdminProgramIngestionController {
         this.programIngestionService = programIngestionService;
     }
 
-    @GetMapping("/search/movies")
-    @ResponseStatus(HttpStatus.OK)
-    public List<TmdbMovieSearchResponse> searchMovies(
-            @RequestParam String query
-    ) {
-
-        return tmdbMovieSearchService.searchMovies(query);
-    }
+//    @GetMapping("/search/movies")
+//    @ResponseStatus(HttpStatus.OK)
+//    public List<TmdbMovieSearchResponse> searchMovies(
+//            @RequestParam String query
+//    ) {
+//
+//        return tmdbMovieSearchService.searchMovies(query);
+//    }
 
     @GetMapping("/search/tvshows")
     @ResponseStatus(HttpStatus.OK)
