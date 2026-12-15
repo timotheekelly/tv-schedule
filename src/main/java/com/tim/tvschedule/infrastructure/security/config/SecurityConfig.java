@@ -1,5 +1,6 @@
-package com.tim.tvschedule.application.auth.config;
+package com.tim.tvschedule.infrastructure.security.config;
 
+import com.tim.tvschedule.infrastructure.security.oauth.CustomOidcUserService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -18,9 +19,10 @@ import java.util.List;
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http)
-            throws Exception {
-
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            CustomOidcUserService customOidcUserService
+    ) throws Exception {
         return http
                 .cors(Customizer.withDefaults())
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -34,6 +36,9 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .oauth2Login(oauth -> oauth
+                        .userInfoEndpoint(userInfo -> userInfo
+                                .oidcUserService(customOidcUserService)
+                        )
                         .defaultSuccessUrl("http://localhost:5173", true)
                 )
                 .exceptionHandling(exceptions -> exceptions
