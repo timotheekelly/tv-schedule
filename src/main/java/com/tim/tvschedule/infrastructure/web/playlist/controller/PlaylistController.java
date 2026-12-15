@@ -14,6 +14,8 @@ import org.springframework.security.oauth2.client.authentication.OAuth2Authentic
 
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 
 @RestController
 @RequestMapping("/api/playlists")
@@ -34,8 +36,7 @@ public class PlaylistController {
             @Valid @RequestBody CreatePlaylistRequest request,
             OAuth2AuthenticationToken authentication
     ) {
-        String userId = authentication.getAuthorizedClientRegistrationId()
-                + ":" + authentication.getName();
+        String userId = userIdFromAuthToken(authentication);
 
         CreatePlaylistCommand command = new CreatePlaylistCommand(
                 userId,
@@ -46,5 +47,20 @@ public class PlaylistController {
         return playlistMapper.toResponse(
                 playlistService.createPlaylist(command)
         );
+    }
+
+    @GetMapping
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public List<PlaylistResponse> getAllPlaylistsForUser(OAuth2AuthenticationToken authentication) {
+        return playlistMapper.toResponse(
+                playlistService.getAllPlaylistsForUser(userIdFromAuthToken(authentication))
+        );
+    }
+
+
+    // helper functions
+    private String userIdFromAuthToken(OAuth2AuthenticationToken authentication) {
+        return authentication.getAuthorizedClientRegistrationId()
+                + ":" + authentication.getName();
     }
 }
